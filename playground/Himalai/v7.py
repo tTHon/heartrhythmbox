@@ -11,7 +11,7 @@ import rasterio
 from scipy.interpolate import RegularGridInterpolator
 from scipy.ndimage import gaussian_filter, generic_gradient_magnitude, sobel
 
-# 1. โหลดข้อมูลความสูงจริง
+# 1. โหลดข้อมูลความสูงจริงจาก OpenTopography
 out_dir = os.path.dirname(os.path.abspath(__file__))
 params = Topography.DEFAULT.copy()
 params.update({
@@ -28,6 +28,7 @@ with rasterio.open(tif_path) as src:
   elev = src.read(1).astype(float)
   transform = src.transform
 
+# เกลี่ยผิวภูเขาให้นุ่มนวลเหมือนคลื่นผ้าไหม
 elev_smooth = gaussian_filter(elev, sigma=2.2)
 ny, nx = elev_smooth.shape
 
@@ -38,7 +39,7 @@ interp = RegularGridInterpolator(
     fill_value=None,
 )
 
-# 2. สร้างจุดแบบ Multi-Scale
+# 2. สร้างจุดโครงข่ายความละเอียดสูง (Multi-Scale Mesh)
 np.random.seed(42)
 step_base = 2
 gy_b, gx_b = np.meshgrid(
@@ -67,7 +68,7 @@ lons, lats = rasterio.transform.xy(transform, pts_rc[:, 0], pts_rc[:, 1])
 x_pts = (np.array(lons) - params["west"]) * 100
 y_pts = (np.array(lats) - params["south"]) * 111
 
-# ฝังพิกัดยอดเขาจริง
+# ค้นหาจุดยอดสูงสุดจริง (Local Maximum) รอบพิกัด GPS เพื่อให้เส้นชี้ตรงปลายยอด 100%
 peaks_gps = [
     ("Ama Dablam", "6,812 m", 86.8614, 27.8619, 6812, False),
     ("Pumori", "7,161 m", 86.8281, 28.0147, 7161, False),
@@ -75,10 +76,44 @@ peaks_gps = [
     ("Mount Everest", "8,849 m", 86.9250, 27.9881, 8849, True),
     ("Lhotse", "8,516 m", 86.9336, 27.9617, 8516, False),
 ]
-for _, _, lon, lat, h_val, _ in peaks_gps:
-  x_pts = np.append(x_pts, (lon - params["west"]) * 100)
-  y_pts = np.append(y_pts, (lat - params["south"]) * 111)
-  z_vals = np.append(z_vals, h_val)
+
+peak_exact_coords = {}
+search_radius = 18  # ค้นหาในรัศมี ~500 เมตรรอบพิกัด GPS
+
+for name, _, lon, lat, h_val, _ in peaks_gps:
+  c_center = int(
+      round(
+          (lon - params["west"]) / (params["east"] - params["west"]) * (nx - 1)
+      )
+  )
+  r_center = int(
+      round(
+          (params["north"] - lat)
+          / (params["north"] - params["south"])
+          * (ny - 1)
+      )
+  )
+
+  r_min, r_max = max(0, r_center - search_radius), min(
+      ny, r_center + search_radius + 1
+  )
+  c_min, c_max = max(0, c_center - search_radius), min(
+      nx, c_center + search_radius + 1
+  )
+
+  sub_grid = elev_smooth[r_min:r_max, c_min:c_max]
+  local_r, local_c = np.unravel_index(np.argmax(sub_grid), sub_grid.shape)
+  best_r, best_c = r_min + local_r, c_min + local_c
+
+  best_lon, best_lat = rasterio.transform.xy(transform, best_r, best_c)
+  px_3d = (best_lon - params["west"]) * 100
+  py_3d = (best_lat - params["south"]) * 111
+  pz_3d = float(elev_smooth[best_r, best_c])
+
+  peak_exact_coords[name] = (px_3d, py_3d, pz_3d)
+  x_pts = np.append(x_pts, px_3d)
+  y_pts = np.append(y_pts, py_3d)
+  z_vals = np.append(z_vals, pz_3d)
 
 triang = mtri.Triangulation(x_pts, y_pts)
 tri_x = x_pts[triang.triangles].mean(axis=1)
@@ -91,7 +126,7 @@ rx, ry = (x_pts.max() - x_pts.min()) / 2, (y_pts.max() - y_pts.min()) / 2
 dist_norm = np.sqrt(((tri_x - cx) / rx) ** 2 + ((tri_y - cy) / ry) ** 2)
 edge_fade = np.clip(1.25 - (dist_norm**1.8), 0.0, 1.0)
 
-# 3. ตั้งค่าการเรนเดอร์ 3300 x 1350 (22:9) แบบ Orthographic (สเกล 1:1 ไม่เพี้ยน)
+# 3. ตั้งค่าการเรนเดอร์ 3300 x 1350 (อัตราส่วน 22:9) แบบ Orthographic
 DPI = 150
 W, H = 22 * DPI, 9 * DPI
 fig = plt.figure(figsize=(22, 9), dpi=DPI, facecolor="#000000")
@@ -108,7 +143,6 @@ custom_cmap = mcolors.LinearSegmentedColormap.from_list(
 VMIN, VMAX = 5000, 8849
 norm = mcolors.Normalize(vmin=VMIN, vmax=VMAX)
 
-# หรี่ความสว่างของยอดเตี้ย (< 7,800m) ลง และเร่งความสว่างเฉพาะยอดสูง (> 8,000m)
 edge_colors = custom_cmap(norm(tri_z))
 base_edge_alpha = np.where(
     tri_z < 7800,
@@ -136,70 +170,159 @@ poly = ax.plot_trisurf(
 poly.set_facecolor(face_colors)
 
 # 4. ตั้งมุมกล้อง
+# 4. ตั้งมุมกล้องและขยายขอบเขตให้กล่อง 3D Grid โอบล้อมเทือกเขาทั้งหมด
 ax.set_box_aspect((2.7, 1.9, 1.45))
 ax.view_init(elev=5, azim=-148)
-ax.set_xlim(2.5, 16.5)
-ax.set_ylim(2.0, 19.5)
-ax.set_zlim(4800, 9200)
+ax.set_xlim(0.0, 18.5)
+ax.set_ylim(0.0, 21.5)
+ax.set_zlim(4600, 9200)
 
 fig.canvas.draw()
-# คำนวณพิกัด Y ของสเกล 5,000m ถึง 9,000m และระดับเส้นประ 8,500m
-scale_y_map = {}
-for m in range(5000, 9500, 1000):
-  x2d, y2d, _ = proj3d.proj_transform(9.5, 10.5, m, ax.get_proj())
-  _, py_disp = ax.transData.transform((x2d, y2d))
-  scale_y_map[m] = int(H - py_disp)
-
-# หาพิกัด Y ของระดับ 8,500m และพิกัด X ของยอด Everest เพื่อกำหนดความยาวเส้นประ
-x2d_8500, y2d_8500, _ = proj3d.proj_transform(9.5, 10.5, 8500, ax.get_proj())
-_, py_8500_disp = ax.transData.transform((x2d_8500, y2d_8500))
-y_8500 = int(H - py_8500_disp)
-
-ev_x2d, _, _ = proj3d.proj_transform(
-    (86.9250 - params["west"]) * 100,
-    (27.9881 - params["south"]) * 111,
-    8849,
-    ax.get_proj(),
-)
-ev_px, _ = ax.transData.transform((ev_x2d, y2d_8500))
-ev_px = int(ev_px)
 
 
-raw_mesh_path = os.path.join(out_dir, "temp_mesh_v14.png")
+# ฟังก์ชันแปลงพิกัดมุมซ้ายสุดของผนัง 3D Grid (gx_min, gy_max, elev_m) เป็นพิกัด Pixel 2D
+def get_grid_corner_pixel(elev_m):
+  x2d, y2d, _ = proj3d.proj_transform(0.0, 21.5, elev_m, ax.get_proj())
+  px_disp, py_disp = ax.transData.transform((x2d, y2d))
+  return int(px_disp), int(H - py_disp)
+
+
+y_9000 = get_grid_corner_pixel(9000)[1]
+y_8000 = get_grid_corner_pixel(8000)[1]
+y_6000 = get_grid_corner_pixel(6000)[1]
+y_5000 = get_grid_corner_pixel(5000)[1]
+
+raw_mesh_path = os.path.join(out_dir, "temp_mesh_v10.png")
 plt.savefig(raw_mesh_path, dpi=DPI, facecolor="#000000")
 
-# 5. วาดเลเยอร์ป้ายชื่อในพิกัด 3D (หรี่สีป้ายยอดเตี้ยให้จางลง เพื่อให้ป้าย Everest เด่นสุด)
+# 5. วาดเลเยอร์ 3D Grid + แกนความสูง + เส้นประ 8,000m บนระนาบ 3D เดียวกัน 100%
 for coll in list(ax.collections):
   coll.remove()
 
+gx_min, gx_max = 0.0, 18.5
+gy_min, gy_max = 0.0, 21.5
+gz_min, gz_max = 4600, 9000
+grid_col = "#64748b"
+
+# 1) ตารางฐานล่าง (XY Plane ที่ระดับ 4,600m)
+for x_val in np.linspace(gx_min, gx_max, 10):
+  ax.plot(
+      [x_val, x_val],
+      [gy_min, gy_max],
+      [gz_min, gz_min],
+      color=grid_col,
+      lw=0.6,
+      alpha=0.22,
+  )
+for y_val in np.linspace(gy_min, gy_max, 10):
+  ax.plot(
+      [gx_min, gx_max],
+      [y_val, y_val],
+      [gz_min, gz_min],
+      color=grid_col,
+      lw=0.6,
+      alpha=0.22,
+  )
+
+# 2) ตารางผนังด้านหลังทั้ง 2 ด้าน (XZ Plane ที่ gy_max และ YZ Plane ที่ gx_max)
+for z_val in range(5000, 9500, 1000):
+  if z_val == 8000:
+    continue  # เว้น 8,000m ไว้ลากเป็นเส้นประสีทองพิเศษ
+  ax.plot(
+      [gx_min, gx_max],
+      [gy_max, gy_max],
+      [z_val, z_val],
+      color=grid_col,
+      lw=0.6,
+      alpha=0.16,
+  )
+  ax.plot(
+      [gx_max, gx_max],
+      [gy_min, gy_max],
+      [z_val, z_val],
+      color=grid_col,
+      lw=0.6,
+      alpha=0.16,
+  )
+
+# --- ทีเด็ด: ลากเส้นประสีทอง 8,000m บนผนัง 3D Grid ทั้ง 2 ด้าน (อยู่ระนาบเดียวกับ Grid เป๊ะ!) ---
+ax.plot(
+    [gx_min, gx_max],
+    [gy_max, gy_max],
+    [8000, 8000],
+    color="#facc15",
+    lw=1.3,
+    ls="--",
+    alpha=0.75,
+)
+ax.plot(
+    [gx_max, gx_max],
+    [gy_min, gy_max],
+    [8000, 8000],
+    color="#facc15",
+    lw=1.3,
+    ls="--",
+    alpha=0.75,
+)
+
+# เส้นแกนหลักแนวตั้งที่มุมซ้ายของผนัง 3D Grid (gx_min, gy_max) รับกับตัวเลขสเกล
+ax.plot(
+    [gx_min, gx_min],
+    [gy_max, gy_max],
+    [gz_min, gz_max],
+    color="#94a3b8",
+    lw=1.1,
+    alpha=0.55,
+)
+
+# เส้นตั้งบนผนังด้านหลังทั้ง 2 ด้าน
+for x_val in np.linspace(gx_min, gx_max, 10):
+  ax.plot(
+      [x_val, x_val],
+      [gy_max, gy_max],
+      [gz_min, gz_max],
+      color=grid_col,
+      lw=0.6,
+      alpha=0.14,
+  )
+for y_val in np.linspace(gy_min, gy_max, 10):
+  ax.plot(
+      [gx_max, gx_max],
+      [y_val, y_val],
+      [gz_min, gz_max],
+      color=grid_col,
+      lw=0.6,
+      alpha=0.14,
+  )
+
+# วาดป้ายชื่อยอดเขาที่จุดยอดสูงสุดจริง
 stem_offsets = {
-    "Ama Dablam": 850,
-    "Pumori": 360,
-    "Nuptse": 460,
+    "Ama Dablam": 1050,
+    "Pumori": 380,
+    "Nuptse": 580,
     "Mount Everest": 360,
-    "Lhotse": 300,
+    "Lhotse": 320,
 }
 
 for name, h_str, lon, lat, h_val, is_main in peaks_gps:
-  x3d = (lon - params["west"]) * 100
-  y3d = (lat - params["south"]) * 111
-  stem_top = h_val + stem_offsets[name]
+  x3d, y3d, z_pos = peak_exact_coords[name]
+  stem_top = z_pos + stem_offsets[name]
 
   is_high_peak = h_val >= 8000
   line_col = (
-      "#facc15" if is_main else ("#bae6fd" if is_high_peak else "#475569")
+      "#facc15" if is_main else ("#bae6fd" if is_high_peak else "#64748b")
   )
   title_col = (
-      "#fef08a" if is_main else ("#e2e8f0" if is_high_peak else "#64748b")
+      "#fef08a" if is_main else ("#e2e8f0" if is_high_peak else "#94a3b8")
   )
   f_size = 14.5 if is_main else (11 if is_high_peak else 9.5)
   f_weight = "bold" if is_main else "normal"
 
-  ax.scatter([x3d], [y3d], [h_val], color=line_col, s=26, zorder=10)
+  ax.scatter([x3d], [y3d], [z_pos], color=line_col, s=26, zorder=10)
   ax.plot(
       [x3d, x3d],
       [y3d, y3d],
-      [h_val, stem_top],
+      [z_pos, stem_top],
       color=line_col,
       linewidth=1.1,
       alpha=0.85,
@@ -217,11 +340,11 @@ for name, h_str, lon, lat, h_val, is_main in peaks_gps:
       family="sans-serif",
   )
 
-raw_labels_path = os.path.join(out_dir, "temp_labels_v14.png")
+raw_labels_path = os.path.join(out_dir, "temp_labels_v10.png")
 plt.savefig(raw_labels_path, dpi=DPI, transparent=True)
 plt.close()
 
-# 6. รวมเลเยอร์ + เพิ่มชั้นหมอกและเส้นบังยอดเตี้ย + แถบ Color Scale ชิดภูเขา
+# 6. รวมเลเยอร์ + Veil Shadow + Minimal Axis Scale
 lines_sharp = Image.open(raw_mesh_path).convert("RGB")
 labels_layer = Image.open(raw_labels_path).convert("RGBA")
 
@@ -233,120 +356,77 @@ bg_canvas = Image.new("RGB", lines_sharp.size, BG_RGB)
 composed = ImageChops.add(bg_canvas, glow_layer)
 composed = ImageChops.add(composed, lines_sharp)
 
-# --- เพิ่มชั้นหมอก (Atmospheric Veil) และเส้น Scanlines บังยอดเตี้ย (< 7,800m) ---
+# --- พารามิเตอร์ควบคุม Veil Shadow & Scanlines (ปรับแต่งความทึบได้ตรงนี้) ---
+VEIL_START_ELEV = (
+    8000  # ระดับความสูงที่เริ่มบัง (เช่น 8000 หรือ 7600 เพื่อเปิดช่วงล่างมากขึ้น)
+)
+VEIL_FOG_OPACITY = (
+    175  # ความทึบของม่านเงามืดด้านล่าง (0 - 255 ยิ่งมากยิ่งมืดบังยอดเตี้ย)
+)
+VEIL_LINE_OPACITY = 42  # ความชัดของเส้นแนวนอน Scanlines (0 - 255)
+
 veil_overlay = Image.new("RGBA", composed.size, (0, 0, 0, 0))
 v_draw = ImageDraw.Draw(veil_overlay)
 
-y_cutoff = scale_y_map[8000]  # เริ่มบังตั้งแต่ระดับเส้นประ 8,000m ลงไปพอดีเป๊ะ
-y_bottom = scale_y_map[5000] + 150
+px_per_1000m = y_5000 - y_6000
+y_cutoff = int(y_5000 - ((VEIL_START_ELEV - 5000) / 1000.0) * px_per_1000m)
+y_bottom = y_5000 + 150
 
-# 1) ไล่ระดับหมอกสีพื้นหลังคลุมทับช่วงล่าง (บังยอดเตี้ยให้จมลงไปในความมืด)
 for py in range(y_cutoff, min(H, y_bottom)):
   progress = (py - y_cutoff) / max(1, (y_bottom - y_cutoff))
-  fog_alpha = int(np.clip((progress**0.85) * 185, 0, 185))
+  fog_alpha = int(
+      np.clip((progress**0.85) * VEIL_FOG_OPACITY, 0, VEIL_FOG_OPACITY)
+  )
   v_draw.line([(0, py), (W, py)], fill=(*BG_RGB, fog_alpha), width=1)
 
-# 2) วาดเส้นแนวนอนบางๆ (Scanlines / Mist Strata) พาดทับยอดเตี้ยช่วง 5,000m - 7,750m
 for py in range(y_cutoff + 8, min(H - 60, y_bottom), 10):
-  progress = (py - y_cutoff) / max(1, (y_bottom - y_cutoff))
-  line_alpha = int(np.clip(np.sin(progress * np.pi) * 48, 8, 48))
-  v_draw.line(
-      [(640, py), (W - 350, py)], fill=(148, 163, 184, line_alpha), width=1
-  )
-
+    progress = (py - y_cutoff) / max(1, (y_bottom - y_cutoff))
+    line_alpha = int(
+            np.clip(np.sin(progress * np.pi) * VEIL_LINE_OPACITY, 5, VEIL_LINE_OPACITY)
+    )
+    v_draw.line(
+            [(820, py), (W - 350, py)], fill=(148, 163, 184, line_alpha), width=1
+    )
 composed = Image.alpha_composite(composed.convert("RGBA"), veil_overlay)
 
-# --- วาดแถบ Color Scale ขยับเข้ามาใกล้ตัวภูเขามากขึ้น (bar_x = 580) ---
+# --- Minimal Axis Scale (เส้นแกนบางเรียบหรู ไม่แย่งซีนยอดเขา) ---
+
+# --- วาดตัวเลขสเกลชิดกับเสาแกนซ้ายของ 3D Grid (gx_min, gy_max) พอดีเป๊ะ ---
 scale_overlay = Image.new("RGBA", composed.size, (0, 0, 0, 0))
 draw = ImageDraw.Draw(scale_overlay)
 try:
-  font_title = ImageFont.truetype("arialbd.ttf", 19)
   font_scale = ImageFont.truetype("arial.ttf", 20)
   font_ev_tag = ImageFont.truetype("arialbd.ttf", 21)
 except:
-  font_title = font_scale = font_ev_tag = ImageFont.load_default()
+  font_scale = font_ev_tag = ImageFont.load_default()
 
-bar_x = 800
-bar_w = 50
-y_top = scale_y_map[9000]  # บนสุดของแถบสีอยู่ที่ 9,000m
-y_bot = scale_y_map[5000]  # ล่างสุดอยู่ที่ 5,000m
-
-draw.text(
-    (bar_x + bar_w // 2, y_top - 45),
-    "ELEVATION",
-    fill=(148, 163, 184, 210),
-    font=font_title,
-    anchor="mm",
-)
-
-legend_cmap = mcolors.LinearSegmentedColormap.from_list(
-    "legend_glow_match",
-    [
-        "#0c4a6e",  # 5,000m
-        "#0284c7",  # 6,000m
-        "#38bdf8",  # 7,000m
-        "#e0f2fe",  # 7,800m
-        "#ffffff",  # 8,300m
-        "#fef08a",  # 8,650m
-        "#facc15",  # 9,000m
-    ],
-)
-
-for py in range(y_top, y_bot + 1):
-  ratio = 1.0 - ((py - y_top) / max(1, (y_bot - y_top)))
-  elev_here = 5000 + ratio * (9000 - 5000)
-  rgba = legend_cmap(mcolors.Normalize(vmin=5000, vmax=9000)(elev_here))
-  r, g, b = int(rgba[0] * 255), int(rgba[1] * 255), int(rgba[2] * 255)
-  draw.line([(bar_x, py), (bar_x + bar_w, py)], fill=(r, g, b, 245), width=1)
-
-draw.rectangle(
-    [(bar_x, y_top), (bar_x + bar_w, y_bot)],
-    outline=(203, 213, 225, 130),
-    width=1,
-)
-
-# ขีดบอกระดับทุก 1,000m ตั้งแต่ 5,000m ถึง 9,000m
 for m in range(5000, 9500, 1000):
-  py = scale_y_map[m]
-  draw.line(
-      [(bar_x - 8, py), (bar_x, py)], fill=(203, 213, 225, 180), width=2
-  )
-  draw.text(
-      (bar_x - 16, py),
-      f"{m:,}m",
-      fill=(148, 163, 184, 215),
-      font=font_scale,
-      anchor="rm",
-  )
-
-# 2. วาดเส้นประสีทองที่ระดับ 8,000m (Eight-Thousander / Death Zone Threshold)
-y_8000 = scale_y_map[8000]
-draw.line(
-    [(bar_x - 10, y_8000), (bar_x + bar_w, y_8000)],
-    fill=(250, 204, 21, 255),
-    width=2,
-)
-for dx in range(bar_x + bar_w + 12, W-350 , 18):
-  draw.line([(dx, y_8000), (dx + 9, y_8000)], fill=(250, 204, 21, 115), width=2)
-
-draw.text(
-    (bar_x - 16, y_8000),
-    "8,000m",
-    fill=(250, 204, 21, 245),
-    font=font_ev_tag,
-    anchor="rm",
-)
-
+  px, py = get_grid_corner_pixel(m)
+  if m == 8000:
+    draw.line([(px - 12, py), (px, py)], fill=(250, 204, 21, 240), width=2)
+    draw.text(
+        (px - 18, py),
+        "8,000m",
+        fill=(250, 204, 21, 245),
+        font=font_ev_tag,
+        anchor="rm",
+    )
+  else:
+    draw.line([(px - 10, py), (px, py)], fill=(203, 213, 225, 160), width=1)
+    draw.text(
+        (px - 18, py),
+        f"{m:,}m",
+        fill=(148, 163, 184, 200),
+        font=font_scale,
+        anchor="rm",
+    )
 
 final_img = Image.alpha_composite(composed, scale_overlay)
 final_img = Image.alpha_composite(final_img, labels_layer).convert("RGB")
-
 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 final_path = os.path.join(out_dir, f"everest_v7_{timestamp}.png")
 final_img.save(final_path)
-
 for p in [raw_mesh_path, raw_labels_path]:
-  if os.path.exists(p):
-    os.remove(p)
-
+    if os.path.exists(p):
+        os.remove(p)
 print(f"Success! Saved to: {final_path}")
