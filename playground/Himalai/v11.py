@@ -14,9 +14,40 @@ from scipy.ndimage import gaussian_filter, generic_gradient_magnitude, sobel
 # ==============================================================================
 # เลือกชุดสี: "obsidian_gold" | "arctic_gold" | "midnight_amethyst" | "solar_horizon" | "glacial_ice" | "emerald_mint" | "crimson_ember"
 # ==============================================================================
-COLOR_THEME = "obsidian_gold"  # เปลี่ยนชื่อธีมที่นี่เพื่อสลับชุดสี
+COLOR_THEME = "glacier_crown"  # เปลี่ยนชื่อธีมที่นี่เพื่อสลับชุดสี
 
 THEMES = {
+      "glacier_crown": {
+        "bg": (12, 17, 26),
+        "cmap": [
+            "#151C28",  # Base: Deep graphite
+            "#293B55",  # Lower slope: Slate blue
+            "#496F96",  # Mid slope: Steel blue
+            "#75B9D8",  # Upper slope: Glacier cyan
+            "#DCEAF2",  # Snow line: Ice white
+            "#FFFFFF",  # High summit: Pure white
+            "#F5C75E",  # Everest tip: Champagne gold
+        ],
+        "accent": "#F5C75E",
+        "accent_rgb": (245, 199, 94),
+        "title_main": "#F5C75E",
+    },
+        "everest_winter": {
+        "bg": (8, 10, 14),
+        "cmap": [
+            "#12151c",  # หินฐานสีดำสนิท (Black Pyramid Base)
+            "#242b38",  # หน้าผาหินแกรนิตเข้มจัด
+            "#3e4c63",  # หินผาสะท้อนแสงเย็น
+            "#6482ad",  # ร่องน้ำแข็งสีคราม
+            "#bae6fd",  # หิมะอัดแน่นตามสันเขา
+            "#ffffff",  # ยอดหิมะขาวเยือกเย็น
+        ],
+        "accent": "#7dd3fc",
+        "accent_rgb": (125, 211, 252),
+        "title_main": "#ffffff",
+    },
+
+
         "warm_alabaster": {
         "bg": (15, 14, 13),
         "cmap": [
@@ -32,6 +63,50 @@ THEMES = {
         "title_main": "#fef3c7",
     },
 
+        "terracotta_snow": {
+        "bg": (14, 11, 10),
+        "cmap": [
+            "#291d18",  # หินฐานสีน้ำตาลเข้มจัด
+            "#5c3a2e",  # หน้าผาหินสีน้ำตาลสนิมเข้ม
+            "#9c5a44",  # หินทรายสีสนิมแดง (เด่นชัด ไม่จืด)
+            "#d69e85",  # แนวหินกระทบแสงก่อนถึงเส้นหิมะ
+            "#f5ebe0",  # หิมะขาวครีมอุ่น
+            "#ffffff",  # ยอดหิมะขาวสว่างบริสุทธิ์
+        ],
+        "accent": "#fbbf24",  # สีทองอำพันเข้ม (ตัดกับหินและหิมะชัดเจน)
+        "accent_rgb": (251, 191, 36),
+        "title_main": "#fef08a",
+    },
+
+    "indigo_slate_snow": {
+        "bg": (9, 11, 17),
+        "cmap": [
+            "#1e1b4b",  # 1. หุบเขาลึก: สีม่วงครามเข้ม (Deep Twilight Indigo)
+            "#1e3a5f",  # 2. ฐานภูเขา: สีน้ำเงินหินชนวน (Slate Navy)
+            "#3b6998",  # 3. หน้าผาหิน: สีน้ำเงินคราม (Steel Blue)
+            "#38bdf8",  # 4. ธารน้ำแข็ง: สีฟ้าไซอันสด (Glacial Cyan - เพิ่มมิติสี)
+            "#f8fafc",  # 5. หิมะบนยอดสูง (8,000m-8,520m): สีขาวบริสุทธิ์ (Cho Oyu / Lhotse)
+            "#fde047",  # 6. เฉพาะยอดสูงสุด (> 8,550m): สีทองสว่าง (Mount Everest โดดเด่นลูกเดียว!)
+        ],
+        "accent": "#fde047",  # เปลี่ยนสีเส้น 8,000m และป้าย Everest เป็นสีทองสว่างตัดกับหิมะขาว
+        "accent_rgb": (253, 224, 71),
+        "title_main": "#fef08a",
+    },
+  
+        "aqua_splash_abyss": {
+        "bg": (9, 15, 22),
+        "cmap": [
+            "#0f293a",
+            "#115e67",
+            "#149497",
+            "#38d9c0",
+            "#8cf0e4",
+            "#e0fbfc",
+        ],
+        "accent": "#38d9c0",
+        "accent_rgb": (56, 217, 192),
+        "title_main": "#a8f9ef",
+    },
     "arctic_gold": {
         "bg": (11, 17, 32),
         "cmap": [
@@ -442,8 +517,8 @@ def load_inter_font(size, bold=False):
   return ImageFont.load_default()
 
 
-font_scale = load_inter_font(42, bold=False)
-font_ev_tag = load_inter_font(46, bold=True)
+font_scale = load_inter_font(60, bold=False)
+font_ev_tag = load_inter_font(64, bold=True)
 
 label_x = 500
 line_start_x = 0
@@ -518,9 +593,9 @@ composed = ImageChops.add(composed, lines_sharp)
 #composed = Image.alpha_composite(composed.convert("RGBA"), veil_overlay)
 
 # วาดป้ายชื่อยอดเขาลงบนเลเยอร์ด้านหน้าสุด (draw_front)
-font_peak_everest = load_inter_font(50, bold=True)
-font_peak_8k = load_inter_font(36, bold=True)
-font_peak_sub = load_inter_font(28, bold=False)
+font_peak_everest = load_inter_font(60, bold=True)
+font_peak_8k = load_inter_font(50, bold=True)
+font_peak_sub = load_inter_font(38, bold=False)
 
 label_adjust = {
     "Gaurishankar": (0, -90),
@@ -550,7 +625,8 @@ if bbox:
       f_use = font_peak_everest
       line_col = (*T["accent_rgb"], 230)
       title_col = (*T["accent_rgb"], 255)
-      sub_col = (254, 240, 138, 230)
+      sub_col = (203, 213, 225, 220)
+      #sub_col = (254, 240, 138, 230)
     elif is_8k:
       f_use = font_peak_8k
       line_col = (226, 232, 240, 200)
@@ -560,7 +636,8 @@ if bbox:
       f_use = font_peak_sub
       line_col = (148, 163, 184, 140)
       title_col = (148, 163, 184, 200)
-      sub_col = (100, 116, 139, 190)
+      sub_col = (148, 163, 184, 200)
+      #sub_col = (100, 116, 139, 190)
 
     draw_front.ellipse(((px - 6, py - 6), (px + 6, py + 6)), fill=line_col)
     draw_front.line(((px, py - 6), (tx, ty + 44)), fill=line_col, width=3)
