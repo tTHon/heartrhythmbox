@@ -15,7 +15,7 @@ import math
 # ==============================================================================
 # เลือกชุดสี: "obsidian_gold" | "arctic_gold" | "midnight_amethyst" | "solar_horizon" | "glacial_ice" | "emerald_mint" | "crimson_ember"
 # ==============================================================================
-COLOR_THEME = "solar_horizon"  # เปลี่ยนชื่อธีมที่นี่เพื่อสลับชุดสี
+COLOR_THEME = "obsidian_gold"  # เปลี่ยนชื่อธีมที่นี่เพื่อสลับชุดสี
 
 THEMES = {
         "arctic_gold": {
@@ -149,7 +149,7 @@ interp = RegularGridInterpolator(
 
 # 2. สร้างจุดโครงข่ายความละเอียดสูง
 np.random.seed(42)
-step_base = 15 # ความหนาแน่นของจุดโครงข่าย (ยิ่งน้อย ยิ่งละเอียด)
+step_base = 5 # ความหนาแน่นของจุดโครงข่าย (ยิ่งน้อย ยิ่งละเอียด)
 gy_b, gx_b = np.meshgrid(
     np.arange(0, ny, step_base), np.arange(0, nx, step_base), indexing="ij"
 )
@@ -486,17 +486,17 @@ def rotate_point_exact(x, y):
   ny = cy_img + (x - cx_img) * math.sin(rad) + (y - cy_img) * math.cos(rad)
   return int(round(nx)), int(round(ny))
 
-for m, py in elev_levels:
-  if 25 <= py <= H - 25:
-    if m == 7000:
+#for m, py in elev_levels:
+#  if 25 <= py <= H - 25:
+#    if m == 8000:
       # วาดจุดไข่ปลา 8,000m ลงบนเลเยอร์ด้านหลัง (draw_back)
-      for dx in range(line_start_x, W, 24):
-        rx, ry = rotate_point_exact(dx, py)
-        rx, ry = int(round(rx)), int(round(ry))
-        if 0 <= rx <= W and 0 <= ry <= H:
-            draw_back.ellipse(
-            ((rx - 3, ry - 3), (rx + 3, ry + 3)), fill=(*T["accent_rgb"], 180)
-            )
+#      for dx in range(line_start_x, W, 24):
+#        rx, ry = rotate_point_exact(dx, py)
+#        rx, ry = int(round(rx)), int(round(ry))
+#        if 0 <= rx <= W and 0 <= ry <= H:
+#            draw_back.ellipse(
+#            ((rx - 3, ry - 3), (rx + 3, ry + 3)), fill=(*T["accent_rgb"], 180)
+#            )
       # วาดตัวเลข 8,000m ลงบนเลเยอร์ด้านหน้า (draw_front)
       #draw_front.text(
         #  (label_x, py - text_offset_y),
@@ -563,8 +563,8 @@ label_adjust = {
     "Nuptse": (-65, -135),
     "Mount Everest": (0, -115),
     "Lhotse": (115, -85),
-    "Makalu": (-55, 10),  # เยื้องซ้ายเล็กน้อย
-    "Chomo Lonzo": (0, 0),  # เยื้องขวาหลบยอด Makalu
+    "Makalu": (-45, -110),  # เยื้องซ้ายเล็กน้อย
+    "Chomo Lonzo": (200, -95),  # เยื้องขวาหลบยอด Makalu
 }
 
 #วางฟังก์ชันคำนวณพิกัดหมุนจุดไว้ก่อนหน้า if bbox:
@@ -580,10 +580,10 @@ def rotate_point_exact(x, y):
 gray_rotated = np.array(lines_sharp.convert("L"))
 
 # ปรับขยับจุดปักหมุด (px, py) เฉพาะยอดที่ต้องการ (เช่น Makalu ขยับซ้าย -45px)
-peak_pin_offset = {
-    "Makalu": (0, 0), # ขยับซ้าย -500px, ขึ้นบน +150px
-    "Chomo Lonzo": (0, 0), # ขยับขวา +400px, ขึ้นบน +100px
-    }
+#peak_pin_offset = {
+#    "Makalu": (0, 0), # ขยับซ้าย -500px, ขึ้นบน +150px
+#    "Chomo Lonzo": (0, 0), # ขยับขวา +400px, ขึ้นบน +100px
+#    }
 
 
 if bbox:
