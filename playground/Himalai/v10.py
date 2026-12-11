@@ -126,7 +126,7 @@ params.update({
     "south": 27.68,
     "north": 28.12,
     "west": 86.25,  # ขยายไปทางตะวันตกครอบคลุม Gaurishankar & Menlungtse
-    "east": 87.35,  # ขยายไปทางตะวันออกเลยยอด Makalu
+    "east": 87.22,  # ขยายไปทางตะวันออกเลยยอด Makalu
     "cache_dir": out_dir,
 })
 print("Downloading Ultra-Wide 51:11 Himalayas elevation map...")
