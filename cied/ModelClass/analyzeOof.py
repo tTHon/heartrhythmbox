@@ -221,8 +221,8 @@ def learning_curves(models_dir, n_folds, out):
 # ---------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--oof", default="C:/CIEDID_data/ModelClass/models/Fractions/oof_predictions.csv")
-    ap.add_argument("--out_dir", default="C:/CIEDID_data/ModelClass/models/Fractions/analysis")
+    ap.add_argument("--oof", default="C:/CIEDID_data/ModelClass/epoch_25_lrslice(1e-5, 1e-3)/models_encoder_s42/oof_predictions.csv")
+    ap.add_argument("--out_dir", default="C:/CIEDID_data/ModelClass/epoch_25_lrslice(1e-5, 1e-3)/models_encoder_s42/analysis")
     ap.add_argument("--models_dir", default="C:/CIEDID_data/ModelClass/models/Fractions")
     ap.add_argument("--compare", default=None,
                 help="second OOF csv for McNemar (e.g. ImageNet ablation)")

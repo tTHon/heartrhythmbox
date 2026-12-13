@@ -884,7 +884,7 @@ def main():
     parser.add_argument("--model",      default="C:/CIEDID_data/pkl/classification_manuf.pkl")
     parser.add_argument("--labels_csv", default="C:/CIEDID_data/main_workbook.csv")
     parser.add_argument("--crop_dir",   default="C:/CIEDID_data/Images_crop")
-    parser.add_argument("--output_dir", default="C:/CIEDID_data/Manuf/models")
+    parser.add_argument("--output_dir", default="C:/CIEDID_data/Manuf/models/20epochs_1e-4/models_encoder_newhead_s42")
     parser.add_argument("--epochs",  type=int, default=P1_EPOCHS + P2_EPOCHS)
     parser.add_argument("--p1_frac", type=float,
                         default=P1_EPOCHS / (P1_EPOCHS + P2_EPOCHS))
@@ -894,7 +894,7 @@ def main():
     parser.add_argument("--valid_split", type=float, default=0.2)
     parser.add_argument("--fold", type=int, default=4,
                         help="Run ONE CV fold (0-based). -1 = single stratified split (default).")
-    parser.add_argument("--summarize", action="store_true",
+    parser.add_argument("--summarize", action="store_true", default=True,
                         help="No training: pool the saved fold_N/val_predictions_phase2.csv of all folds "
                              "→ cv_summary.csv, pooled_per_class_report.csv, pooled_confusion_matrix.csv.")
     parser.add_argument("--n_splits", type=int, default=5)
