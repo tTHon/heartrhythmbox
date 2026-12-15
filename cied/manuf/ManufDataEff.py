@@ -974,7 +974,7 @@ def main():
     parser.add_argument("--n_splits", type=int, default=5)
     parser.add_argument("--init", choices=["pretrained_full", "encoder_newhead", "imagenet_newhead", "scratch"],   # [DATA-EFF] +scratch
                         default="encoder_newhead",
-                        help="[ABLATION] starting weights (see header). Default = original behaviour.")
+                        help="[ABLATION] starting weights (see header). Default = pretrained_full.")
     parser.add_argument("--summary_phase", default="phase2_finalepoch",   # [DATA-EFF] was "phase2"
                         help="[ABLATION] which val_predictions_<x>.csv --summarize pools: "
                              "'phase2' (selected checkpoint) or 'phase2_finalepoch' (unbiased).")
