@@ -884,7 +884,7 @@ def main():
     parser.add_argument("--model",      default="C:/CIEDID_data/pkl/classification_manuf.pkl")
     parser.add_argument("--labels_csv", default="C:/CIEDID_data/main_workbook.csv")
     parser.add_argument("--crop_dir",   default="C:/CIEDID_data/Images_crop")
-    parser.add_argument("--output_dir", default="C:/CIEDID_data/Manuf/models/20epochs_1e-4/models_encoder_newhead_s42")
+    parser.add_argument("--output_dir", default="C:/CIEDID_data/Manuf/models/oldLr")
     parser.add_argument("--epochs",  type=int, default=P1_EPOCHS + P2_EPOCHS)
     parser.add_argument("--p1_frac", type=float,
                         default=P1_EPOCHS / (P1_EPOCHS + P2_EPOCHS))

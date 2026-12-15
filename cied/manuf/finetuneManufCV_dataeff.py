@@ -223,8 +223,8 @@ NUM_WORKERS  = 2
 
 P1_EPOCHS    = 10
 P1_LR        = 1e-3
-P2_EPOCHS    = 20 #better than 15
-P2_LR        = 1e-4 #better than 1e-5 
+P2_EPOCHS    = 15 #better than 15??
+P2_LR        = 1e-5 #better than 1e-5 ??
 WEIGHT_DECAY = 1e-4
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -968,7 +968,7 @@ def main():
     parser.add_argument("--valid_split", type=float, default=0.2)
     parser.add_argument("--fold", type=int, default=4,
                         help="Run ONE CV fold (0-based). -1 = single stratified split (default).")
-    parser.add_argument("--summarize", action="store_true",
+    parser.add_argument("--summarize", action="store_true", default=True,
                         help="No training: pool the saved fold_N/val_predictions_phase2.csv of all folds "
                              "→ cv_summary.csv, pooled_per_class_report.csv, pooled_confusion_matrix.csv.")
     parser.add_argument("--n_splits", type=int, default=5)
