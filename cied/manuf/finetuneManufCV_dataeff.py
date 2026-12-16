@@ -223,8 +223,8 @@ NUM_WORKERS  = 2
 
 P1_EPOCHS    = 10
 P1_LR        = 1e-3
-P2_EPOCHS    = 15 #better than 15??
-P2_LR        = 1e-5 #better than 1e-5 ??
+P2_EPOCHS    = 20 #better than 15??
+P2_LR        = 1e-4 #better than 1e-5 ??
 WEIGHT_DECAY = 1e-4
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -958,15 +958,15 @@ def main():
     parser.add_argument("--model",      default="C:/CIEDID_data/pkl/classification_manuf.pkl")
     parser.add_argument("--labels_csv", default="C:/CIEDID_data/main_workbook.csv")
     parser.add_argument("--crop_dir",   default="C:/CIEDID_data/Images_crop")
-    parser.add_argument("--output_dir", default="C:/CIEDID_data/Manuf/models/OldLr")
+    parser.add_argument("--output_dir", default="C:/CIEDID_data/Manuf/models/zeroshot")
     parser.add_argument("--epochs",  type=int, default=P1_EPOCHS + P2_EPOCHS)
     parser.add_argument("--p1_frac", type=float,
                         default=P1_EPOCHS / (P1_EPOCHS + P2_EPOCHS))
     parser.add_argument("--out",     default="C:/CIEDID_data/Manuf/manuf_finetuned.pkl",
                         help="Model path for the single split only; --fold N saves to fold_N/manuf_finetuned.pkl")
     parser.add_argument("--batch",   type=int, default=BATCH_SIZE)
-    parser.add_argument("--valid_split", type=float, default=0.2)
-    parser.add_argument("--fold", type=int, default=2,
+    parser.add_argument("--valid_split", type=float, default=1.0)
+    parser.add_argument("--fold", type=int, default=4,
                         help="Run ONE CV fold (0-based). -1 = single stratified split (default).")
     parser.add_argument("--summarize", action="store_true", default=False,
                         help="No training: pool the saved fold_N/val_predictions_phase2.csv of all folds "
@@ -980,7 +980,7 @@ def main():
                              "'phase2' (selected checkpoint) or 'phase2_finalepoch' (unbiased).")
     parser.add_argument("--seed", type=int, default=42,
                         help="Training seed (set at the start of each run). Fold assignment is fixed (random_state=42).")
-    parser.add_argument("--train_frac", type=float, default=1.0,
+    parser.add_argument("--train_frac", type=float, default=0.5,
                         help="[DATA-EFF] fraction of the fold's TRAIN images used (stratified, nested for fixed seed).")
     parser.add_argument("--lr_scratch", type=float, default=1e-3,
                         help="[DATA-EFF] lr for the single-stage scratch arm (UNTUNED).")
