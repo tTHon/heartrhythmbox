@@ -240,7 +240,7 @@ TRAIN_TF = transforms.Compose([
     transforms.RandomAffine(degrees=10, translate=(0.05, 0.05), scale=(0.9, 1.1)),
     transforms.ColorJitter(brightness=0.2, contrast=0.2),
     transforms.ToTensor(),
-    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]), #normalize to ImageNet stats (pretrained model assumption)
 ])
 
 VAL_TF = transforms.Compose([
@@ -248,7 +248,7 @@ VAL_TF = transforms.Compose([
     transforms.Resize((IMG_SIZE + 32, IMG_SIZE + 32)),   # same scale as TRAIN_TF
     transforms.CenterCrop(IMG_SIZE),                      # deterministic counterpart of RandomCrop
     transforms.ToTensor(),
-    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]), #normalize to ImageNet stats (pretrained model assumption)
 ])
 
 
