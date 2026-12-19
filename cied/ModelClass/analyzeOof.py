@@ -12,7 +12,7 @@ Produces (in --out_dir):
   6. misclassified_cases.csv       every error (ID, fold, true -> pred, confidence)
   7. learning_curves_all_folds.png (if --models_dir given)
   8. patient leakage check         (if oof has a 'patient' column)
-  9. McNemar test vs another OOF   (if --compare given; for ablations)
+  9. mcnemar_result.csv            McNemar result and source files (if --compare given)
 
 Usage:
   python analyze_oof.py --oof C:/CIEDID_data/ModelClass/oof_predictions.csv \
@@ -182,7 +182,7 @@ def patient_leakage(oof):
         print(multi.index.tolist())
 
 
-def mcnemar(oof, other_path):
+def mcnemar(oof, other_path, oof_path, out_dir):
     o = pd.read_csv(other_path)
     mm = oof.merge(o, on="ID", suffixes=("_a", "_b"))
     assert (mm["true_a"] == mm["true_b"]).all(), "true labels differ between files"
@@ -190,8 +190,18 @@ def mcnemar(oof, other_path):
     b_ok = mm["pred_b"] == mm["true_b"]
     b = int((a_ok & ~b_ok).sum()); c = int((~a_ok & b_ok).sum())
     p = binomtest(min(b, c), b + c, 0.5).pvalue if (b + c) > 0 else 1.0
+    result_path = pathlib.Path(out_dir) / "mcnemar_result.csv"
+    pd.DataFrame([{
+        "file_A": str(pathlib.Path(oof_path).resolve()),
+        "file_B": str(pathlib.Path(other_path).resolve()),
+        "n": len(mm),
+        "A_correct_B_wrong": b,
+        "A_wrong_B_correct": c,
+        "p_value": p,
+    }]).to_csv(result_path, index=False)
     print(f"\n== McNemar (exact), A=--oof vs B=--compare, n={len(mm)} ==\n"
-          f"A correct & B wrong: {b}   A wrong & B correct: {c}   p = {p:.4f}")
+          f"A correct & B wrong: {b}   A wrong & B correct: {c}   p = {p:.4f}\n"
+          f"Saved McNemar result to {result_path}")
 
 
 def learning_curves(models_dir, n_folds, out):
@@ -221,10 +231,10 @@ def learning_curves(models_dir, n_folds, out):
 # ---------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--oof", default="C:/CIEDID_data/ModelClass/epoch_25_lrslice(1e-5, 1e-3)/models_encoder_s42/oof_predictions.csv")
-    ap.add_argument("--out_dir", default="C:/CIEDID_data/ModelClass/epoch_25_lrslice(1e-5, 1e-3)/models_encoder_s42/analysis")
-    ap.add_argument("--models_dir", default="C:/CIEDID_data/ModelClass/models/Fractions")
-    ap.add_argument("--compare", default=None,
+    ap.add_argument("--oof", default="C:/CIEDID_data/ModelClass/models/oldLr/original/oof_predictions original.csv")
+    ap.add_argument("--out_dir", default="C:/CIEDID_data/ModelClass/models/oldLr/original/analysis")
+    ap.add_argument("--models_dir", default="C:/CIEDID_data/ModelClass/models/original")
+    ap.add_argument("--compare", default="C:/CIEDID_data/ModelClass/models/oldLr/models_imagenet_s42/oof_predictions imagenet.csv",
                 help="second OOF csv for McNemar (e.g. ImageNet ablation)")
     args = ap.parse_args()
 
@@ -244,7 +254,7 @@ def main():
     if args.models_dir:
         learning_curves(args.models_dir, int(oof["fold"].max()) + 1, out)
     if args.compare:
-        mcnemar(oof, args.compare)
+        mcnemar(oof, args.compare, args.oof, out)
     print(f"\nAll outputs in {out}")
 
 

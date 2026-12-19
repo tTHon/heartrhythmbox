@@ -43,7 +43,7 @@ def metrics(df):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", default="C:/CIEDID_data/ModelClass/models/Fractions/")
+    ap.add_argument("--root", default="C:/CIEDID_data/ModelClass/models/epoch_25_lrslice(1e-5, 1e-3)", help="default: C:/CIEDID_data/ModelClass/models")
     ap.add_argument("--which", choices=["final", "best"], default="final")
     ap.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     ap.add_argument("--allow_partial", action="store_true")

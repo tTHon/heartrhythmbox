@@ -279,6 +279,18 @@ def write_oof(learner, df, class_names, path, fold, patient_col=None):
     out.to_csv(path, index=False)
     return out, probs, targs
 
+def pool_oof_folds(run_dir: pathlib.Path, n_splits: int, init_name: str, train_frac: float, seed: int):
+    dfs = []
+    for f in range(n_splits):
+        p = run_dir / f"fold_{f}" / "oof_final_epoch.csv"
+        if not p.exists():
+            raise FileNotFoundError(f"Missing fold OOF: {p}")
+        dfs.append(pd.read_csv(p))
+    pooled = pd.concat(dfs, ignore_index=True).sort_values(["fold", "ID"]).reset_index(drop=True)
+    out_name = f"oof_{init_name}_frac{train_frac:g}_s{seed}.csv"
+    pooled.to_csv(run_dir / out_name, index=False)
+    print(f"📦 Pooled {n_splits}-fold OOF → {run_dir / out_name} (rows={len(pooled)})")
+
 
 # ==============================
 # 4. MAIN
@@ -438,7 +450,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--labels_csv", default="C:/CIEDID_data/main_workbook.csv")
     parser.add_argument("--crop_dir", default="C:/CIEDID_data/Images_crop")
-    parser.add_argument("--output_dir", default="C:/CIEDID_data/ModelClass/models/Fractions")
+    parser.add_argument("--output_dir", default="C:/CIEDID_data/ModelClass/models/epoch_25_lrslice(1e-5, 1e-3)")
     parser.add_argument("--pretrained_path", default="C:/CIEDID_data/pkl/classification_model.pkl",
                          help="fastai Learner .pkl to transfer the ENCODER (backbone) from. "
                               "Head is always freshly initialised regardless — set to '' / None "
@@ -457,17 +469,19 @@ if __name__ == "__main__":
     parser.add_argument("--epochs_full", type=int, default=25) #better than 20
     parser.add_argument("--lr_head", type=float, default=3e-3)
     parser.add_argument("--lr_full", type=parse_lr_arg, default="slice(1e-5, 1e-3)") #better than "slice(1e-6, 1e-4)")
-    parser.add_argument("--seed", type=int, default=42,
+    parser.add_argument("--seed", type=int, default=43,
                          help="Seed for init/shuffling/augmentation (CV split seed is fixed at 42).")
     parser.add_argument("--patient_col", default=None,
                          help="Optional patient-identifier column in labels_csv (adds 'patient' to OOF files).")
-    parser.add_argument("--fold", type=int, default=0,
+    parser.add_argument("--fold", type=int, default=4,
                          help="CV fold index (0-based). -1 = single 80/20 split.")
+    parser.add_argument("--all_folds", action="store_true",
+                    help="Run fold 0..n_splits-1 sequentially and pool oof_final_epoch.csv.")
     parser.add_argument("--n_splits", type=int, default=5)
 
-    parser.add_argument("--init", choices=["busch_enc", "imagenet", "scratch"], default="imagenet",
+    parser.add_argument("--init", choices=["busch_enc", "imagenet", "scratch"], default="scratch",
                         help="[DATA-EFF] body initialisation (head is always fresh).")
-    parser.add_argument("--train_frac", type=float, default=0.5,
+    parser.add_argument("--train_frac", type=float, default=1.0,
                         help="[DATA-EFF] fraction of the fold's TRAIN images used (stratified, nested for fixed seed).")
     parser.add_argument("--lr_scratch", type=float, default=1e-3,
                         help="[DATA-EFF] lr for the single-stage scratch arm (UNTUNED).")

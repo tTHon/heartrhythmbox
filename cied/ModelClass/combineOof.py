@@ -1,7 +1,7 @@
 from pathlib import Path
 import pandas as pd
 
-run_dir = Path(r"C:/CIEDID_data/ModelClass/epoch_25_lrslice(1e-5, 1e-3)/models_encoder_s42")
+run_dir = Path("C:/CIEDID_data/ModelClass/models/epoch_25_lrslice(1e-5, 1e-3)/scratch_frac1_seed43")
 fname = "oof_final_epoch.csv"
 
 dfs = []

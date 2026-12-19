@@ -8,11 +8,11 @@ from pathlib import Path
 import numpy as np, pandas as pd, torch
 from fastai.vision.all import *
 
-MODEL_DIR = "C:/CIEDID_data/ModelClass/epoch_25_lrslice(1e-5, 1e-3)/models_encoder_s42"
+MODEL_DIR = "C:/CIEDID_data/ModelClass/models/oldLr/original"  # path to the run folder containing fold_0..fold_4
 FOLDS     = [0, 1, 2, 3, 4]                       # use [k] for a single fold
 WORKBOOK  = "C:/CIEDID_data/main_workbook.csv"
 CROP_DIR  = "C:/CIEDID_data/Images_crop"
-OUT       = "C:/CIEDID_data/finalTest/pred_modelclass.csv"
+OUT       = "C:/CIEDID_data/finalTest/pred_modelclass_oldLr.csv"
 
 if platform.system() == "Windows": pathlib.PosixPath = pathlib.WindowsPath
 else: pathlib.WindowsPath = pathlib.PosixPath
