@@ -3,8 +3,8 @@ import numpy as np
 from scipy.stats import chi2, binomtest
 from pathlib import Path
 
-file_a = Path("C:/CIEDID_data/Manuf/models/all OOF/oof_encoder_s42.csv")
-file_b = Path("C:/CIEDID_data/Manuf/models/all OOF/oof_encoder_s42 production.csv")
+file_a = Path("C:/CIEDID_data/Manuf/models/allOOFs/oof_encoder_s42.csv")
+file_b = Path("C:/CIEDID_data/Manuf/models/allOOFs/oof_imagenet_s42.csv")
 a_df = pd.read_csv(file_a)
 b_df = pd.read_csv(file_b)
 

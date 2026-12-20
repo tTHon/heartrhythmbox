@@ -461,11 +461,11 @@ if __name__ == "__main__":
                          help="Seed for init/shuffling/augmentation (CV split seed is fixed at 42).")
     parser.add_argument("--patient_col", default=None,
                          help="Optional patient-identifier column in labels_csv (adds 'patient' to OOF files).")
-    parser.add_argument("--fold", type=int, default=4,
+    parser.add_argument("--fold", type=int, default=0,
                          help="CV fold index (0-based). -1 = single 80/20 split.")
     parser.add_argument("--n_splits", type=int, default=5)
 
-    parser.add_argument("--init", choices=["busch_enc", "imagenet", "scratch"], default="busch_enc",
+    parser.add_argument("--init", choices=["busch_enc", "imagenet", "scratch"], default="scratch",
                         help="[DATA-EFF] body initialisation (head is always fresh).")
     parser.add_argument("--train_frac", type=float, default=1.0,
                         help="[DATA-EFF] fraction of the fold's TRAIN images used (stratified, nested for fixed seed).")

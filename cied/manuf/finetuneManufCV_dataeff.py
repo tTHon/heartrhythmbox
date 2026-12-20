@@ -47,7 +47,7 @@ CHANGES in V5 vs V4:
   - Every fold writes into its own subfolder  <output_dir>/fold_N/  (single split:
     <output_dir>/single_split/):
         config.json                  hyper-parameters, seed, split sizes, class counts
-        training_history.csv         every epoch of both phases (loss, acc, macro-F1, selected)
+        training_history.csv         every epoch of both phases (loss, acc, macro-F1, selected, epoch time)
         learning_curves.png          loss + macro-F1 per epoch, phase boundary marked
         per_class_report_phase{1,2}.csv, confusion_matrix_phase{1,2}.csv
         val_predictions_phase{1,2}.csv, misclassified_val_phase{1,2}.csv
@@ -652,6 +652,7 @@ def train_phase(model, train_loader, val_loader, criterion,
         vl_loss, vl_acc, vp, vt, _ = run_epoch(model, val_loader, criterion, optimizer, False)
         scheduler.step()
         _, _, f1 = per_class_metrics(vt, vp)
+        epoch_time_sec = time.time() - t0
 
         key = (round(f1, 6), -vl_loss)
         is_best = key > best_key
@@ -659,10 +660,11 @@ def train_phase(model, train_loader, val_loader, criterion,
             history.append({"phase": tag, "epoch": ep, "lr_start": lr,
                             "train_loss": tr_loss, "train_acc": tr_acc,
                             "val_loss": vl_loss, "val_acc": vl_acc,
-                            "macro_f1": f1, "new_best": bool(is_best)})
+                            "macro_f1": f1, "new_best": bool(is_best),
+                            "epoch_time_sec": epoch_time_sec})
         mark = " ★" if is_best else ""
         print(f"  {ep:>3}  {tr_loss:>10.4f}  {tr_acc:>8.1%}  "
-              f"{vl_loss:>9.4f}  {vl_acc:>7.1%}  {f1:>8.3f}{mark}  ({time.time()-t0:.1f}s)")
+              f"{vl_loss:>9.4f}  {vl_acc:>7.1%}  {f1:>8.3f}{mark}  ({epoch_time_sec:.1f}s)")
 
         if is_best:
             best_key, best_f1, best_ep = key, f1, ep
@@ -958,7 +960,7 @@ def main():
     parser.add_argument("--model",      default="C:/CIEDID_data/pkl/classification_manuf.pkl")
     parser.add_argument("--labels_csv", default="C:/CIEDID_data/main_workbook.csv")
     parser.add_argument("--crop_dir",   default="C:/CIEDID_data/Images_crop")
-    parser.add_argument("--output_dir", default="C:/CIEDID_data/Manuf/models/zeroshot")
+    parser.add_argument("--output_dir", default="C:/CIEDID_data/Manuf/models/fractions")
     parser.add_argument("--epochs",  type=int, default=P1_EPOCHS + P2_EPOCHS)
     parser.add_argument("--p1_frac", type=float,
                         default=P1_EPOCHS / (P1_EPOCHS + P2_EPOCHS))
@@ -978,7 +980,7 @@ def main():
     parser.add_argument("--summary_phase", default="phase2_finalepoch",   # [DATA-EFF] was "phase2"
                         help="[ABLATION] which val_predictions_<x>.csv --summarize pools: "
                              "'phase2' (selected checkpoint) or 'phase2_finalepoch' (unbiased).")
-    parser.add_argument("--seed", type=int, default=42,
+    parser.add_argument("--seed", type=int, default=43,
                         help="Training seed (set at the start of each run). Fold assignment is fixed (random_state=42).")
     parser.add_argument("--train_frac", type=float, default=0.5,
                         help="[DATA-EFF] fraction of the fold's TRAIN images used (stratified, nested for fixed seed).")
