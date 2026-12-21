@@ -968,21 +968,21 @@ def main():
                         help="Model path for the single split only; --fold N saves to fold_N/manuf_finetuned.pkl")
     parser.add_argument("--batch",   type=int, default=BATCH_SIZE)
     parser.add_argument("--valid_split", type=float, default=1.0)
-    parser.add_argument("--fold", type=int, default=4,
+    parser.add_argument("--fold", type=int, default=0,
                         help="Run ONE CV fold (0-based). -1 = single stratified split (default).")
     parser.add_argument("--summarize", action="store_true", default=False,
                         help="No training: pool the saved fold_N/val_predictions_phase2.csv of all folds "
                              "→ cv_summary.csv, pooled_per_class_report.csv, pooled_confusion_matrix.csv.")
     parser.add_argument("--n_splits", type=int, default=5)
     parser.add_argument("--init", choices=["pretrained_full", "encoder_newhead", "imagenet_newhead", "scratch"],   # [DATA-EFF] +scratch
-                        default="encoder_newhead",
+                        default="pretrained_full",
                         help="[ABLATION] starting weights (see header). Default = original behaviour.")
     parser.add_argument("--summary_phase", default="phase2_finalepoch",   # [DATA-EFF] was "phase2"
                         help="[ABLATION] which val_predictions_<x>.csv --summarize pools: "
                              "'phase2' (selected checkpoint) or 'phase2_finalepoch' (unbiased).")
     parser.add_argument("--seed", type=int, default=43,
                         help="Training seed (set at the start of each run). Fold assignment is fixed (random_state=42).")
-    parser.add_argument("--train_frac", type=float, default=0.5,
+    parser.add_argument("--train_frac", type=float, default=1.0,
                         help="[DATA-EFF] fraction of the fold's TRAIN images used (stratified, nested for fixed seed).")
     parser.add_argument("--lr_scratch", type=float, default=3e-4,
                         help="[DATA-EFF] lr tuned; for the single-stage scratch arm).")
