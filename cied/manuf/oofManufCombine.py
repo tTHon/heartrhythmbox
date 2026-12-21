@@ -1,3 +1,12 @@
+# this script combines manufacturer OOF results into a summary CSV and plot.
+# the OOF CSVs are expected to be named like:
+#   oof_<method>_frac<frac>_s<seed>.csv
+# such as:
+#   oof_encoder_frac0.25_s1.csv
+# summary CSVs will be saved to the --out_dir folder, along with a plot of accuracy vs. training fraction.
+# plotting is only done for methods that have at least one seed with frac < 1.0 (i.e., trainable methods).
+# Exclude Vitatron.
+
 import argparse
 import pathlib
 import re
@@ -51,7 +60,8 @@ def compute_ece(probs: np.ndarray, y_true_idx: np.ndarray, n_bins: int = 10) -> 
 
 
 def evaluate_oof(df: pd.DataFrame):
-    prob_cols = [c for c in df.columns if c.startswith("p_")]
+    #prob_cols = [c for c in df.columns if c.startswith("p_")]
+    prob_cols = [c for c in df.columns if c.startswith("p_") and c not in ("p_pred", "p_true")]
     true_labels = df["true"].replace({"Vitatron(absent)": "Vitatron"})
     pred_labels = df["pred"].replace({"Vitatron(absent)": "Vitatron"})
     classes = sorted(true_labels.unique().tolist())
@@ -67,15 +77,25 @@ def evaluate_oof(df: pd.DataFrame):
     y_pred = pred_labels.map(class_to_idx).to_numpy()
 
     n = len(df)
-    n_err = int((df["true"] != df["pred"]).sum())
+    n_err = int((y_true != y_pred).sum())  
     acc = accuracy_score(y_true, y_pred)
     ci_lo, ci_hi = wilson_ci95(n - n_err, n)
     bal_acc = recall_score(
         y_true, y_pred, labels=np.unique(y_true), average="macro", zero_division=0
     )
-    labels = list(range(len(ordered_classes)))
-    macro_f1 = f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)
-    weighted_f1 = f1_score(y_true, y_pred, labels=labels, average="weighted", zero_division=0)
+    #labels = list(range(len(ordered_classes)))
+    present = sorted(np.unique(y_true).tolist())
+    present_names = [ordered_classes[i] for i in present]
+
+    bal_acc = recall_score(y_true, y_pred, labels=present, average="macro", zero_division=0)
+    macro_f1 = f1_score(y_true, y_pred, labels=present, average="macro", zero_division=0)
+    weighted_f1 = f1_score(y_true, y_pred, labels=present, average="weighted", zero_division=0)
+    #macro_f1 = f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)
+    #weighted_f1 = f1_score(y_true, y_pred, labels=labels, average="weighted", zero_division=0)
+
+    # [2] recall รายยี่ห้อ (+ จำนวนจริงใน true เพื่อให้เห็นว่า class หายากมีกี่ราย)
+    per_class_recall = recall_score(y_true, y_pred, labels=present, average=None, zero_division=0)
+    per_class_n = [int((y_true == i).sum()) for i in present]
 
     metrics = {
         "n_samples": n,
@@ -86,12 +106,14 @@ def evaluate_oof(df: pd.DataFrame):
         "balanced_acc": bal_acc,
         "macro_f1": macro_f1,
         "weighted_f1": weighted_f1,
-        "log_loss": np.nan,
-        "brier": np.nan,
-        "ece": np.nan,
-        "fold_acc_mean": np.nan,
-        "fold_acc_sd": np.nan,
     }
+    for name, r, k in zip(present_names, per_class_recall, per_class_n):
+        metrics[f"recall_{name}"] = float(r)
+        metrics[f"n_true_{name}"] = k
+    metrics.update({
+        "log_loss": np.nan, "brier": np.nan, "ece": np.nan,
+        "fold_acc_mean": np.nan, "fold_acc_sd": np.nan,
+    })
 
     if len(prob_cols) == len(ordered_classes) and all(c in col_map for c in ordered_classes):
         probs = df[[col_map[c] for c in ordered_classes]].to_numpy(dtype=float)
@@ -103,7 +125,8 @@ def evaluate_oof(df: pd.DataFrame):
         metrics["ece"] = compute_ece(probs, y_true)
 
     if "fold" in df.columns:
-        fold_accs = df.groupby("fold").apply(lambda g: (g["true"] == g["pred"]).mean(), include_groups=False)
+        correct = pd.Series(y_true == y_pred, index=df.index)
+        fold_accs = correct.groupby(df["fold"]).mean()
         metrics["fold_acc_mean"] = float(fold_accs.mean())
         metrics["fold_acc_sd"] = float(fold_accs.std(ddof=1)) if len(fold_accs) > 1 else 0.0
 
@@ -123,6 +146,7 @@ def plot_summary(summary_df: pd.DataFrame, per_run_df: pd.DataFrame, out_path: p
         "imagenet": "#d95f02",
         "imagenet_new_head": "#d95f02",
         "pretrained_full": "#2b8a3e",
+        "pretrained": "#2b8a3e",
         "scratch": "#666666",
     }
 

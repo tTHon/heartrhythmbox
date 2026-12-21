@@ -4,6 +4,7 @@ finetune_modelclass.py
 Stage IV: CIED specific-model classification, fine-tuned ResNet-50 on the
 same 256x256 generator crops used for Stage III (crop_image/{ID}_crop.png).
 ...
+longRun.py is the main entry point for running the Stage IV model training and evaluation pipeline. It supports both single-run and batch-run modes, allowing for flexible experimentation with different configurations.
 """
 
 import argparse
