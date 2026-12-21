@@ -3,6 +3,8 @@ This script pools the OOF predictions from all folds of a manufacturer CV run in
 It also checks for problems such as missing folds, duplicated IDs, or missing probability columns.
 Fixed for the manufacturer CV runs, it renames the probability column for Vitatron(absent) to p_Vitatron.
 Run poolOOFManuf.py first to generate the pooled CSVs, then run oofManufCombine.py to get summary metrics and plots for all runs.
+
+Fixed for the manufacturer CV runs, it renames the probability column for Vitatron(absent) to p_Vitatron.
 """
 import argparse
 import pathlib

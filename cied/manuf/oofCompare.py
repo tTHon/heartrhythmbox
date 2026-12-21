@@ -1,3 +1,9 @@
+"""
+
+Compare out-of-fold (OOF) predictions from two different models.
+
+"""
+
 import pandas as pd
 import numpy as np
 from scipy.stats import chi2, binomtest
