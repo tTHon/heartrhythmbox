@@ -17,13 +17,6 @@ Requirements for exact reproducibility of the split (must match training):
   --n_splits 5, StratifiedKFold(shuffle=True, random_state=42),
   stratified on ModelClass_grouped (grouping map read from fold_0).
 
-NOTE: finetuneModelClass.py saves the BEST-checkpoint weights
-(modelclass_classifier_weights.pth), selected on the validation fold's
-balanced accuracy, so OOF metrics from these weights are slightly optimistic.
-To use final-epoch weights instead, add before `learner.load(...)` in the
-training script:
-    torch.save(learner.model.state_dict(), out / "final_epoch_weights.pth")
-and pass --weights_name final_epoch_weights.pth here.
 """
 import argparse
 import pathlib

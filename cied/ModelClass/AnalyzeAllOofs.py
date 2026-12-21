@@ -1,3 +1,8 @@
+"""
+Module for analyzing and comparing out-of-fold (OOF) predictions from multiple models.
+This module reads OOF CSV files, computes various metrics (accuracy, F1 score, log loss, Brier score, ECE), performs paired McNemar tests for models with the same seed, and generates a summary CSV and a data-efficiency plot comparing different training fractions and methods.
+run exportOof.py first to generate the OOF CSV files. 
+"""
 import re
 from itertools import combinations
 from pathlib import Path

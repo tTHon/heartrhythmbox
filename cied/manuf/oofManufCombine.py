@@ -1,12 +1,9 @@
-# this script combines manufacturer OOF results into a summary CSV and plot.
-# the OOF CSVs are expected to be named like:
-#   oof_<method>_frac<frac>_s<seed>.csv
-# such as:
-#   oof_encoder_frac0.25_s1.csv
-# summary CSVs will be saved to the --out_dir folder, along with a plot of accuracy vs. training fraction.
-# plotting is only done for methods that have at least one seed with frac < 1.0 (i.e., trainable methods).
-# Exclude Vitatron.
-
+"""
+This script pools the OOF predictions from all folds of a manufacturer CV run into a single CSV file.
+It also checks for problems such as missing folds, duplicated IDs, or missing probability columns.
+Fixed for the manufacturer CV runs, it renames the probability column for Vitatron(absent) to p_Vitatron.
+Run poolOOFManuf.py first to generate the pooled CSVs, then run oofManufCombine.py to get summary metrics and plots for all runs.
+"""
 import argparse
 import pathlib
 import re

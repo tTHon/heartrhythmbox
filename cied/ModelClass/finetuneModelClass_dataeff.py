@@ -453,8 +453,8 @@ if __name__ == "__main__":
     parser.add_argument("--grad_accum", type=int, default=2)
     parser.add_argument("--valid_split", type=float, default=0.2)
 
-    parser.add_argument("--epochs_head", type=int, default=8)
-    parser.add_argument("--epochs_full", type=int, default=25) #production schedule = 20
+    parser.add_argument("--epochs_head", type=int, default=8) #production and ablation schedule = 8;
+    parser.add_argument("--epochs_full", type=int, default=25) #ablation schedule = 25; production schedule = 20, for scratch, will try 66 and 132 w/ head 0
     parser.add_argument("--lr_head", type=float, default=3e-3)
     parser.add_argument("--lr_full", type=parse_lr_arg, default="slice(1e-5, 1e-3)") #production schedule = "slice(1e-6, 1e-4)"
     parser.add_argument("--seed", type=int, default=42,
@@ -469,7 +469,7 @@ if __name__ == "__main__":
                         help="[DATA-EFF] body initialisation (head is always fresh).")
     parser.add_argument("--train_frac", type=float, default=1.0,
                         help="[DATA-EFF] fraction of the fold's TRAIN images used (stratified, nested for fixed seed).")
-    parser.add_argument("--lr_scratch", type=float, default=1e-3,
+    parser.add_argument("--lr_scratch", type=float, default=1e-3, #let's try 1e-4 and 3e-4 too w/epochs 66 and 132, for the single-stage scratch arm (UNTUNED)
                         help="[DATA-EFF] lr for the single-stage scratch arm (UNTUNED).")
 
     args = parser.parse_args()

@@ -984,8 +984,8 @@ def main():
                         help="Training seed (set at the start of each run). Fold assignment is fixed (random_state=42).")
     parser.add_argument("--train_frac", type=float, default=0.5,
                         help="[DATA-EFF] fraction of the fold's TRAIN images used (stratified, nested for fixed seed).")
-    parser.add_argument("--lr_scratch", type=float, default=1e-3,
-                        help="[DATA-EFF] lr for the single-stage scratch arm (UNTUNED).")
+    parser.add_argument("--lr_scratch", type=float, default=3e-4,
+                        help="[DATA-EFF] lr tuned; for the single-stage scratch arm).")
     parser.add_argument("--zero_shot", action="store_true",
                         help="[DATA-EFF] no training: evaluate the pretrained model on the validation folds.")
     args = parser.parse_args()

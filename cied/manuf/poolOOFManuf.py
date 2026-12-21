@@ -19,6 +19,8 @@ Options (rarely needed):
   --which selected           pool val_predictions_phase2.csv (checkpoint chosen on the fold itself)
                              instead of the final-epoch file (bias comparison only)
   --allow_partial            also write runs with fewer than 5 folds (off by default)
+
+run this file followed by oofManufCombine.py to get summary metrics and plots for all runs.
 """
 import argparse
 import re
