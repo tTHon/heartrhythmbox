@@ -968,7 +968,7 @@ def main():
                         help="Model path for the single split only; --fold N saves to fold_N/manuf_finetuned.pkl")
     parser.add_argument("--batch",   type=int, default=BATCH_SIZE)
     parser.add_argument("--valid_split", type=float, default=1.0)
-    parser.add_argument("--fold", type=int, default=0,
+    parser.add_argument("--fold", type=int, default=4,
                         help="Run ONE CV fold (0-based). -1 = single stratified split (default).")
     parser.add_argument("--summarize", action="store_true", default=False,
                         help="No training: pool the saved fold_N/val_predictions_phase2.csv of all folds "
@@ -982,7 +982,7 @@ def main():
                              "'phase2' (selected checkpoint) or 'phase2_finalepoch' (unbiased).")
     parser.add_argument("--seed", type=int, default=43,
                         help="Training seed (set at the start of each run). Fold assignment is fixed (random_state=42).")
-    parser.add_argument("--train_frac", type=float, default=1.0,
+    parser.add_argument("--train_frac", type=float, default=0.25,
                         help="[DATA-EFF] fraction of the fold's TRAIN images used (stratified, nested for fixed seed).")
     parser.add_argument("--lr_scratch", type=float, default=3e-4,
                         help="[DATA-EFF] lr tuned; for the single-stage scratch arm).")

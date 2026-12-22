@@ -4,7 +4,7 @@ It also checks for problems such as missing folds, duplicated IDs, or missing pr
 Fixed for the manufacturer CV runs, it renames the probability column for Vitatron(absent) to p_Vitatron.
 Run poolOOFManuf.py first to generate the pooled CSVs, then run oofManufCombine.py to get summary metrics and plots for all runs.
 
-Fixed for the manufacturer CV runs, it renames the probability column for Vitatron(absent) to p_Vitatron.
+Fixed for the manufacturer CV runs, 4 classes, excluded Vitatron
 """
 import argparse
 import pathlib

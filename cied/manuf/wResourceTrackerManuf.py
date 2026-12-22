@@ -70,10 +70,10 @@ IMG_SIZE     = 224
 BATCH_SIZE   = 16
 NUM_WORKERS  = 2
 
-P1_EPOCHS    = 10
+P1_EPOCHS    = 36 #production and ablation schedule = 10
 P1_LR        = 1e-3
-P2_EPOCHS    = 20 #production schedule = 15
-P2_LR        = 1e-4 #production schedule = 1e-5
+P2_EPOCHS    = 54 #production schedule = 15; ablation schedule = 20
+P2_LR        = 1e-4 #production schedule = 1e-5; ablation schedule = 1e-4
 WEIGHT_DECAY = 1e-4
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -911,20 +911,20 @@ def main():
     parser.add_argument("--model",      default="C:/CIEDID_data/pkl/classification_manuf.pkl")
     parser.add_argument("--labels_csv", default="C:/CIEDID_data/main_workbook.csv")
     parser.add_argument("--crop_dir",   default="C:/CIEDID_data/Images_crop")
-    parser.add_argument("--output_dir", default="C:/CIEDID_data/Manuf/models/20epochs_1e-4/fullTrain")
+    parser.add_argument("--output_dir", default="C:/CIEDID_data/Manuf/models/scratch")
     parser.add_argument("--epochs",  type=int, default=P1_EPOCHS + P2_EPOCHS)
     parser.add_argument("--p1_frac", type=float,
                         default=P1_EPOCHS / (P1_EPOCHS + P2_EPOCHS))
     parser.add_argument("--out",     default="C:/CIEDID_data/Manuf/manuf_finetuned.pkl")
     parser.add_argument("--batch",   type=int, default=BATCH_SIZE)
     parser.add_argument("--valid_split", type=float, default=1.0)
-    parser.add_argument("--fold", type=int, default=1)
+    parser.add_argument("--fold", type=int, default=3)
     parser.add_argument("--summarize", action="store_true", default=False)
     parser.add_argument("--n_splits", type=int, default=5)
     parser.add_argument("--init", choices=["pretrained_full", "encoder_newhead", "imagenet_newhead", "scratch"],
-                        default="pretrained_full", help="initialization method for the model")
+                        default="scratch", help="initialization method for the model")
     parser.add_argument("--summary_phase", default="phase2_finalepoch")
-    parser.add_argument("--seed", type=int, default=43)
+    parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--train_frac", type=float, default=1.0, help="fraction of training data to use (0 < train_frac <= 1)")
     parser.add_argument("--lr_scratch", type=float, default=3e-4, help="learning rate for scratch training (phase 2 only)")
     parser.add_argument("--zero_shot", action="store_true")
