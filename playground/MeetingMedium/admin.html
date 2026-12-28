@@ -1041,36 +1041,106 @@
         }
 
         /* Excel Export */
-        function exportToExcel() {
-            if (sessions.length === 0) return alert('ไม่มีข้อมูลสำหรับส่งออก');
-            const wb = XLSX.utils.book_new();
-            const agendaData = [];
-            sessions.forEach(s => {
-                const subList = s.subtopicsList || [];
-                if (subList.length === 0) {
-                    agendaData.push({
-                        "Date": s.date, "Session Time": s.time, "Room": s.room, "Session Title": s.title,
-                        "Session Format": s.format || '',
-                        "Subtopic Title": "-", "Subtopic Time": "-",
-                        "Subtopic Speaker(s)": (s.speakers || []).join(', ') || '-',
-                        "Session Moderators": (s.moderators || []).join(', ')
-                    });
-                } else {
-                    subList.forEach(st => {
-                        agendaData.push({
-                            "Date": s.date, "Session Time": s.time, "Room": s.room, "Session Title": s.title,
-                            "Session Format": s.format || '',
-                            "Subtopic Title": st.title, "Subtopic Time": `${st.startTime || ''} - ${st.endTime || ''}`,
-                            "Subtopic Speaker(s)": Array.isArray(st.speakers) ? st.speakers.join(', ') : st.speaker,
-                            "Session Moderators": (s.moderators || []).join(', ')
-                        });
-                    });
-                }
-            });
-            const ws1 = XLSX.utils.json_to_sheet(agendaData);
-            XLSX.utils.book_append_sheet(wb, ws1, "Conference Agenda");
-            XLSX.writeFile(wb, `Conference_Schedule_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+        /* Excel Export - Parallel Track Layout matching the Website */
+function exportToExcel() {
+    if (sessions.length === 0) return alert('ไม่มีข้อมูลสำหรับส่งออก');
+
+    const wb = XLSX.utils.book_new();
+    const aoaData = [];
+    const merges = [];
+
+    // 1. Header Row: Time | Room A | Room B | ...
+    const headerRow = ['Time', ...rooms];
+    aoaData.push(headerRow);
+
+    // 2. Group sessions by Date & Time slot (same logic as renderAgenda)
+    const groupedSlots = {};
+    sessions.forEach(s => {
+        const slotKey = `${s.date}_${s.time}`;
+        if (!groupedSlots[slotKey]) {
+            groupedSlots[slotKey] = { date: s.date, time: s.time, roomMap: {} };
         }
+        groupedSlots[slotKey].roomMap[s.room] = s;
+    });
+
+    const sortedSlots = Object.values(groupedSlots).sort((a, b) =>
+        a.date !== b.date ? a.date.localeCompare(b.date) : a.time.localeCompare(b.time)
+    );
+
+    let currentDate = '';
+
+    // 3. Build rows
+    sortedSlots.forEach(slot => {
+        // Date Header Row (merged across all columns)
+        if (slot.date !== currentDate) {
+            currentDate = slot.date;
+            const dateRowIndex = aoaData.length;
+            const dateRow = [`📅 ${currentDate}`, ...new Array(rooms.length).fill('')];
+            aoaData.push(dateRow);
+            merges.push({
+                s: { r: dateRowIndex, c: 0 },
+                e: { r: dateRowIndex, c: rooms.length }
+            });
+        }
+
+        // Time + Room Cells
+        const row = [slot.time];
+        rooms.forEach(r => {
+            const s = slot.roomMap[r];
+            if (!s) {
+                row.push('- ไม่มี Session -');
+                return;
+            }
+
+            const lines = [];
+            lines.push(s.title);
+
+            const formatText = (s.format || '').trim();
+            if (formatText) {
+                lines.push(`(${formatText})`);
+            }
+
+            const mods = (s.moderators || []).join(', ');
+            if (mods) lines.push(`Mod: ${mods}`);
+
+            const spks = (s.speakers || []).join(', ');
+            if (spks) lines.push(`Speaker: ${spks}`);
+
+            const subList = [...(s.subtopicsList || [])].sort((a, b) =>
+                (a.startTime || '').localeCompare(b.startTime || '')
+            );
+            if (subList.length > 0) {
+                lines.push('');
+                lines.push(`Subtopics (${subList.length}):`);
+                subList.forEach((st, idx) => {
+                    const stSpeakersStr = Array.isArray(st.speakers)
+                        ? st.speakers.join(', ')
+                        : (st.speaker || '');
+                    let stLine = `${idx + 1}. ${st.title} (${st.startTime || ''} - ${st.endTime || ''})`;
+                    if (stSpeakersStr) stLine += `\n   • ${stSpeakersStr}`;
+                    lines.push(stLine);
+                });
+            }
+
+            row.push(lines.join('\n'));
+        });
+
+        aoaData.push(row);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(aoaData);
+    ws['!merges'] = merges;
+
+    // 4. Set column widths for readability
+    ws['!cols'] = [
+        { wch: 16 },
+        ...rooms.map(() => ({ wch: 45 }))
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, "Conference Agenda");
+    XLSX.writeFile(wb, `Conference_Schedule_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+}
+
 
         /* Personal Task Summary Export Modal & Logic */
         function openSummaryExportModal() {
