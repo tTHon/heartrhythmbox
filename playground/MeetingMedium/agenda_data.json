@@ -1,11 +1,15 @@
 {
   "version": "3.1",
-  "lastUpdated": "2026-12-26T13:07:28.219Z",
+  "lastUpdated": "2026-12-29T03:14:51.696Z",
   "rooms": [
     "Fidella",
     "Fauna"
   ],
   "peopleDatabase": [
+    {
+      "Name": "คุณญดา สุวรรณปัฏนะ",
+      "Institute": ""
+    },
     {
       "Name": "อ.กฤษฎา มีมุข",
       "Institute": "รพ.รามาธิบดี",
@@ -200,7 +204,7 @@
       "date": "2027-02-19",
       "room": "Fauna",
       "time": "16:30 - 17:30",
-      "title": "The 15x20 Imaging Challenges",
+      "title": "The 15x20 Imaging Challenge",
       "subTopics": "คลิกเพื่อเพิ่มหัวข้อย่อย...",
       "moderators": [
         "อ.แมน จันทวิมล",
@@ -256,7 +260,7 @@
           ]
         },
         {
-          "title": "Heart Failure Case Scenario Quiz",
+          "title": "Heart Failure Case Scenarios",
           "startTime": "19:05",
           "endTime": "19:25",
           "speakers": [
@@ -265,7 +269,7 @@
           ]
         },
         {
-          "title": "Arrhythmia Case Scenario Quiz",
+          "title": "Arrhythmia Case Scenarios",
           "startTime": "19:25",
           "endTime": "19:45",
           "speakers": [
@@ -331,7 +335,7 @@
       "title": "General Cardiology Update",
       "subtopicsList": [
         {
-          "title": "CAC in the Statin Era: Scan, Repeat, or Intensify?",
+          "title": "What to do with Coronary Calcium Score?",
           "startTime": "10:30",
           "endTime": "10:45",
           "speakers": [
@@ -339,7 +343,7 @@
           ]
         },
         {
-          "title": "Reading Between the Glucose Lines: Why Continuous Monitoring Matters",
+          "title": "Reading Between the Glucose Lines: Should We Use Continuous Glucose Monitoring?",
           "startTime": "10:45",
           "endTime": "11:00",
           "speakers": [
@@ -374,7 +378,8 @@
       "moderators": [
         "อ.ภาวิทย์ เพียรวิจิตร"
       ],
-      "speakers": []
+      "speakers": [],
+      "format": ""
     },
     {
       "id": 1793178273447,
@@ -392,11 +397,11 @@
           ]
         },
         {
-          "title": "Unexplained Syncope: Should We Monitor Longer or Early Pacemaker?",
+          "title": "Next-gen Arsenal in Coronary Intervention",
           "startTime": "10:45",
           "endTime": "11:00",
           "speakers": [
-            "อ.ตรีชฎา วิสารทพงศ์"
+            "อ.ทินกฤต ศศิประภา"
           ]
         },
         {
@@ -408,11 +413,11 @@
           ]
         },
         {
-          "title": "Next-gen Arsenal in Coronary Intervention",
+          "title": "Unexplained Syncope: Monitor Longer or Early Pacemaker?",
           "startTime": "11:15",
           "endTime": "11:30",
           "speakers": [
-            "อ.ทินกฤต ศศิประภา"
+            "อ.ตรีชฎา วิสารทพงศ์"
           ]
         },
         {
@@ -495,7 +500,7 @@
           ]
         },
         {
-          "title": "AF Ablation and New Implantable Device Option in HFrEF",
+          "title": "AF Ablation and New Implantable Devices in HFrEF",
           "startTime": "13:51",
           "endTime": "14:09",
           "speakers": [
@@ -530,7 +535,7 @@
       "date": "2027-02-20",
       "room": "Fidella",
       "time": "15:00 - 16:30",
-      "title": "Cross Talk: Debates on Clinical Relevant, yet Controversial Topics",
+      "title": "Cross Talk: Debates on Controversial Clinical Topics",
       "subtopicsList": [
         {
           "title": "LPa: A True Driver or just a Marker of Atherosclerosis --  Pro: วิชัย / Con: ปริญญ์",
@@ -580,12 +585,15 @@
       "date": "2027-02-21",
       "room": "Fidella",
       "time": "07:45 - 08:45",
-      "title": "TBA ",
+      "title": "ชีวิตติดวิ่งกับ \"คุกกี้ ญดา\"",
       "subtopicsList": [],
       "moderators": [
         "อ.ภาวิทย์ เพียรวิจิตร"
       ],
-      "speakers": []
+      "speakers": [
+        "คุณญดา สุวรรณปัฏนะ"
+      ],
+      "format": ""
     },
     {
       "id": 1793241111507,
@@ -631,7 +639,7 @@
           ]
         },
         {
-          "title": "CT-FFR: A Non-invasive Physiologic Guide to Significant CAD",
+          "title": "CT-FFR: A Revolution in CAD Assessment",
           "startTime": "10:30",
           "endTime": "10:45",
           "speakers": [
@@ -639,7 +647,7 @@
           ]
         },
         {
-          "title": "Percutaneous Tricuspid Valve Intervention to Improve Cardiovascular Outcomes",
+          "title": "Improve Cardiovascular Outcome with Tricuspid Valvular Intervention (T-TEER)",
           "startTime": "10:50",
           "endTime": "11:00",
           "speakers": [
@@ -647,7 +655,7 @@
           ]
         },
         {
-          "title": "New Antihypertensive Medication Class for Resistant Hypertension",
+          "title": "New Medication Class for Resistant Hypertension",
           "startTime": "11:10",
           "endTime": "11:10",
           "speakers": [
